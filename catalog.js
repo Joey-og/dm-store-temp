@@ -50,18 +50,23 @@
       });
     });
   }
+  // Resolve display records for similars/related from the item shards
+  // themselves; returns dir-shaped records [sid, name_ar, name_en, company,
+  // price, img, stock, altcount] mapped from the full item record fields.
   function loadDir(sids) {
     return meta().then(function (m) {
       var need = {}, files = {};
       sids.forEach(function (sid) {
         need[sid] = true;
-        files[shardFor(m.dir_shards, parseInt(String(sid).replace(/^E/, ''), 10))] = true;
+        files[shardFor(m.item_shards, parseInt(String(sid).replace(/^E/, ''), 10))] = true;
       });
       var names = Object.keys(files);
       return Promise.all(names.map(function (f) { return getJSON(DATA + f); })).then(function (all) {
         var map = {};
         all.forEach(function (recs) {
-          recs.forEach(function (r) { if (need[r[0]]) map[r[0]] = r; });
+          recs.forEach(function (r) {
+            if (need[r[0]]) map[r[0]] = [r[0], r[2], r[3], r[11], r[4], r[6], r[16], r[18]];
+          });
         });
         return map;
       });
