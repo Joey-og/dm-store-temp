@@ -40,17 +40,8 @@
 <div class="wrap">
   <nav class="crumb"><a href="index.html">الرئيسية</a> ‹ <a href="category.html">دليل الأدوية</a> ‹ مضادات الالتهاب والتورم</nav>
   <section class="blk">
-    <div class="sec-head"><h2>مضادات الالتهاب والتورم</h2><span class="catcount">1,240 صنف</span></div>
-    <div class="catlist">
-      <a class="card arow" href="product.html"><span class="inf"><h3>ألفينترن 30 قرص مغلف</h3><span class="en">Alphintern 30 F.C. Tabs</span><span class="meta">آمون للأدوية</span></span><span class="newb">متوفر</span><span class="pr">87.00 ج.م</span></a>
-      <a class="card arow" href="product.html"><span class="inf"><h3>كيموتربسين مركب</h3><span class="en">Chymotrypsin Compound</span><span class="meta">الحكمة فارما</span></span><span class="newb">متوفر</span><span class="pr">48.50 ج.م</span></a>
-      <a class="card arow" href="product.html"><span class="inf"><h3>أمبيزيم أقراص</h3><span class="en">Ambezim Tabs</span><span class="meta">جلوبال نابي</span></span><span class="stout">غير متوفر</span><span class="pr">62.00 ج.م</span></a>
-      <a class="card arow" href="product.html"><span class="inf"><h3>تريبسين فورت</h3><span class="en">Trypsin Forte</span><span class="meta">النيل للأدوية</span></span><span class="newb">متوفر</span><span class="pr">55.00 ج.م</span></a>
-      <a class="card arow" href="product.html"><span class="inf"><h3>سيراز أقراص</h3><span class="en">Serraz Tabs</span><span class="meta">إيبيكو</span></span><span class="newb">متوفر</span><span class="pr">71.25 ج.م</span></a>
-      <a class="card morehide arow" href="product.html"><span class="inf"><h3>بروميلين مركب</h3><span class="en">Bromelain Compound</span><span class="meta">مينا فارم</span></span><span class="stout">غير متوفر</span><span class="pr">44.00 ج.م</span></a>
-      <a class="card morehide arow" href="product.html"><span class="inf"><h3>ريباريل أقراص</h3><span class="en">Reparil Tabs</span><span class="meta">ماداوس</span></span><span class="newb">متوفر</span><span class="pr">58.75 ج.م</span></a>
-      <a class="card morehide arow" href="product.html"><span class="inf"><h3>ألفينترن فورت</h3><span class="en">Alphintern Forte</span><span class="meta">آمون للأدوية</span></span><span class="newb">متوفر</span><span class="pr">95.00 ج.م</span></a>
-    </div>
+    <div class="sec-head"><h2>مضادات الالتهاب والتورم</h2><span class="catcount" id="catCount"></span></div>
+    <div class="catlist" id="catList"></div>
     <button type="button" class="morebtn">عرض المزيد</button>
   </section>
 </div>
@@ -113,14 +104,26 @@
 })();
 </script>
 
+
+
+<script src="catalog.js"></script>
 <script>
 (function(){
-  var btn=document.querySelector('.morebtn');
-  if(!btn) return;
-  btn.addEventListener('click',function(){
-    document.querySelectorAll('.morehide').forEach(function(r){ r.classList.remove('morehide'); });
-    btn.style.display='none';
-  });
+  var Q = window.QCatalog, BATCH = 12, rows = [], shown = 0;
+  var list = document.getElementById('catList');
+  var btn = document.querySelector('.morebtn');
+  function renderMore(){
+    var next = rows.slice(shown, shown + BATCH);
+    list.insertAdjacentHTML('beforeend', next.map(Q.rowHTML).join(''));
+    shown += next.length;
+    if (btn) btn.style.display = shown >= rows.length ? 'none' : '';
+  }
+  if (btn) btn.addEventListener('click', renderMore);
+  Q.getJSON(Q.DATA + 'cat-anti.json').then(function(data){
+    rows = data;
+    document.getElementById('catCount').textContent = Q.fmtCount(rows.length) + ' صنف';
+    renderMore();
+  }).catch(function(e){ console.error('category wiring failed', e); });
 })();
 </script>
 </body>
