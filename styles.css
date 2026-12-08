@@ -423,3 +423,9 @@ footer.site .dis{color:rgba(255,255,255,.82)}
 .textpage{padding:24px}
 .textpage h2{font-size:21px; margin-bottom:12px}
 .textpage p{color:var(--ink2); font-size:14.5px; line-height:2; margin-bottom:10px}
+
+.qtyctl{display:inline-flex;align-items:center;gap:6px}
+.qtyctl button{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--blue2);background:#fff;color:var(--blue2);font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;line-height:1}
+.otype{display:block;font-weight:400;margin-top:6px}
+
+.stout{background:#FDECEC;color:var(--red);font-weight:700;font-size:12px;padding:4px 12px;border-radius:999px}
