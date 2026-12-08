@@ -30,12 +30,13 @@
       <a href="category.html" class="active">دليل الأدوية</a><a href="prices.html">زيادات الأسعار</a>
     </nav>
     <span class="sp"></span>
-    <button class="icobtn" aria-label="الأقسام"><span class="ic"><svg><use href="#i-grid"/></svg></span></button>
-    <button class="icobtn" aria-label="حسابي"><span class="ic"><svg><use href="#i-user"/></svg></span></button>
+    <a class="icobtn" href="category.html" aria-label="الأقسام"><span class="ic"><svg><use href="#i-grid"/></svg></span></a>
+    <a class="icobtn" href="login.html" aria-label="حسابي"><span class="ic"><svg><use href="#i-user"/></svg></span></a>
     <a class="login" href="login.html">تسجيل الدخول</a>
     <button class="icobtn burger" aria-label="القائمة"><span class="ic"><svg><use href="#i-menu"/></svg></span></button>
   </div>
 </header>
+<div class="mnav" id="mnav" hidden><a href="category.html">دليل الأدوية</a><a href="prices.html">زيادات الأسعار</a><a href="cart.html">سلة التسوق</a><a href="login.html">تسجيل الدخول</a><a href="contact.html">اتصل بنا</a></div>
 
 <div class="wrap">
   <nav class="crumb">
@@ -96,7 +97,7 @@
   <div class="cta">
     <span class="wi" style="width:46px;height:46px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center"><span class="ic" style="width:26px;height:26px"><svg><use href="#i-bubble"/></svg></span></span>
     <span><b>اشترك في جروب صيدلية دكتور محمد غربيه على واتساب</b><span>تنبيهات فورية عند تغير أسعار الأدوية</span></span>
-    <a class="join" href="#">اشترك في الجروب</a>
+    <a class="join" href="contact.html">اشترك في الجروب</a>
   </div>
 </div>
 
@@ -110,7 +111,7 @@
 </footer>
 
 <nav class="botnav">
-  <a href="index.html" class="on"><span class="ic"><svg><use href="#i-home"/></svg></span>الرئيسية</a>
+  <a href="index.html"><span class="ic"><svg><use href="#i-home"/></svg></span>الرئيسية</a>
   <a href="search.html"><span class="ic"><svg><use href="#i-search"/></svg></span>البحث</a>
   <a href="category.html"><span class="ic"><svg><use href="#i-grid"/></svg></span>الأقسام</a>
   <a href="prices.html"><span class="ic"><svg><use href="#i-chart"/></svg></span>الأسعار</a>
@@ -157,6 +158,47 @@
   window.addEventListener('scroll',function(){ if(!tick){tick=true; requestAnimationFrame(function(){upd(); tick=false;});}},{passive:true});
   if('IntersectionObserver' in window && pb){ new IntersectionObserver(function(es){ es.forEach(function(e){ near=e.isIntersecting; upd(); }); }).observe(pb); }
   upd();
+})();
+</script>
+<script>
+(function(){
+  var b=document.querySelector('.burger'), m=document.getElementById('mnav');
+  if(b&&m){ b.addEventListener('click',function(){ m.hidden=!m.hidden; }); }
+})();
+</script>
+<script>
+// price alert + share + save (design round)
+(function(){
+  var nb=document.querySelector('button.notifybtn');
+  if(nb){ nb.addEventListener('click',function(){
+    var on=nb.classList.toggle('on');
+    nb.textContent = on ? 'سيتم تنبيهك عند تغير السعر' : 'نبّهني عند تغير السعر';
+  }); }
+  var btns=document.querySelectorAll('.sharebtns button');
+  btns.forEach(function(b){
+    if(b.textContent.indexOf('مشاركة')>-1){
+      b.addEventListener('click',function(){
+        var data={title:document.title, url:location.href};
+        if(navigator.share){ navigator.share(data).catch(function(){}); }
+        else if(navigator.clipboard){
+          navigator.clipboard.writeText(location.href).then(function(){
+            var t=b.textContent; b.textContent='تم نسخ الرابط';
+            setTimeout(function(){ b.textContent=t; },1600);
+          }).catch(function(){});
+        }
+      });
+    }
+    if(b.textContent.indexOf('حفظ')>-1){
+      var key='saved:'+location.pathname;
+      var paint=function(){ var s=false; try{ s=localStorage.getItem(key)==='1'; }catch(_){}
+        b.classList.toggle('on', s); b.textContent = s ? 'تم الحفظ' : 'حفظ الصنف'; };
+      paint();
+      b.addEventListener('click',function(){
+        var s=false; try{ s=localStorage.getItem(key)==='1'; localStorage.setItem(key, s?'0':'1'); }catch(_){}
+        paint();
+      });
+    }
+  });
 })();
 </script>
 </body>

@@ -30,12 +30,13 @@
       <a href="category.html">دليل الأدوية</a><a href="prices.html">زيادات الأسعار</a>
     </nav>
     <span class="sp"></span>
-    <button class="icobtn" aria-label="الأقسام"><span class="ic"><svg><use href="#i-grid"/></svg></span></button>
-    <button class="icobtn" aria-label="حسابي"><span class="ic"><svg><use href="#i-user"/></svg></span></button>
+    <a class="icobtn" href="category.html" aria-label="الأقسام"><span class="ic"><svg><use href="#i-grid"/></svg></span></a>
+    <a class="icobtn" href="login.html" aria-label="حسابي"><span class="ic"><svg><use href="#i-user"/></svg></span></a>
     <a class="login" href="login.html">تسجيل الدخول</a>
     <button class="icobtn burger" aria-label="القائمة"><span class="ic"><svg><use href="#i-menu"/></svg></span></button>
   </div>
 </header>
+<div class="mnav" id="mnav" hidden><a href="category.html">دليل الأدوية</a><a href="prices.html">زيادات الأسعار</a><a href="cart.html">سلة التسوق</a><a href="login.html">تسجيل الدخول</a><a href="contact.html">اتصل بنا</a></div>
 <div class="wrap">
   <nav class="crumb"><a href="index.html">الرئيسية</a> ‹ من نحن</nav>
   <section class="blk">
@@ -57,7 +58,7 @@
 </footer>
 
 <nav class="botnav">
-  <a href="index.html" class="on"><span class="ic"><svg><use href="#i-home"/></svg></span>الرئيسية</a>
+  <a href="index.html"><span class="ic"><svg><use href="#i-home"/></svg></span>الرئيسية</a>
   <a href="search.html"><span class="ic"><svg><use href="#i-search"/></svg></span>البحث</a>
   <a href="category.html"><span class="ic"><svg><use href="#i-grid"/></svg></span>الأقسام</a>
   <a href="prices.html"><span class="ic"><svg><use href="#i-chart"/></svg></span>الأسعار</a>
@@ -94,16 +95,15 @@
   document.getElementById('ean').innerHTML=svg;
 })();
 </script>
-<div class="stickyprice" id="stickyprice"><span class="sp-pr">87.00 <small>ج.م</small></span><a href="#alts" class="sp-btn">البدائل الأرخص</a></div>
+
 
 <script>
-// sticky price bar + shrinking header (product page)
+// shrinking header + mobile menu (design round: replaces the copied product sticky-bar script)
 (function(){
-  var hdr=document.querySelector('header.site'), bar=document.getElementById('stickyprice'), pb=document.querySelector('.pricebox'), near=false, tick=false;
-  function upd(){ var show = window.scrollY>480 && !near; bar.classList.toggle('show', show); hdr.classList.toggle('scrolled', window.scrollY>24); }
-  window.addEventListener('scroll',function(){ if(!tick){tick=true; requestAnimationFrame(function(){upd(); tick=false;});}},{passive:true});
-  if('IntersectionObserver' in window && pb){ new IntersectionObserver(function(es){ es.forEach(function(e){ near=e.isIntersecting; upd(); }); }).observe(pb); }
-  upd();
+  var hdr=document.querySelector('header.site'), tick=false;
+  window.addEventListener('scroll',function(){ if(!tick){tick=true; requestAnimationFrame(function(){ hdr.classList.toggle('scrolled', window.scrollY>24); tick=false; });}},{passive:true});
+  var b=document.querySelector('.burger'), m=document.getElementById('mnav');
+  if(b&&m){ b.addEventListener('click',function(){ m.hidden=!m.hidden; }); }
 })();
 </script>
 
