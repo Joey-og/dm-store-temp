@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مضادات الالتهاب والتورم | صيدلية دكتور محمد غربيه</title>
+<title>التصنيفات | صيدلية دكتور محمد غربيه</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -37,11 +37,14 @@
 </header>
 <div class="mnav" id="mnav" hidden><a href="cart.html">سلة التسوق</a><a href="login.html">تسجيل الدخول</a><a href="contact.html">اتصل بنا</a></div>
 <div class="wrap">
-  <nav class="crumb"><a href="index.html">الرئيسية</a> ‹ <a href="category.html">الأقسام</a> ‹ مضادات الالتهاب والتورم</nav>
+  <nav class="crumb"><a href="index.html">الرئيسية</a> ‹ <a href="category.html">الأقسام</a><span id="crumbCat"></span></nav>
   <section class="blk">
-    <div class="sec-head"><h2>مضادات الالتهاب والتورم</h2><span class="catcount" id="catCount"></span></div>
+    <div class="sec-head"><h2 id="catTitle">التصنيفات</h2><span class="catcount" id="catCount"></span></div>
+    <p id="catIntro">دي أقسام أصناف الصيدلية الحقيقية، والعدد اللي جنب كل قسم هو عدد الأصناف اللي دخلت مخزن الصيدلية فعلا في القسم ده. دوس على أي قسم عشان تشوف أصنافه.</p>
+    <div class="grid2" id="catGrid"></div>
     <div class="catlist" id="catList"></div>
-    <button type="button" class="morebtn">عرض المزيد</button>
+    <button type="button" class="morebtn" id="moreBtn" hidden>عرض المزيد</button>
+    <a class="morebtn" id="catBack" href="category.html" hidden style="text-align:center;text-decoration:none">كل الأقسام</a>
   </section>
 </div>
 <footer class="site">
@@ -111,19 +114,48 @@
 (function(){
   var Q = window.QCatalog, BATCH = 12, rows = [], shown = 0;
   var list = document.getElementById('catList');
-  var btn = document.querySelector('.morebtn');
+  var grid = document.getElementById('catGrid');
+  var btn = document.getElementById('moreBtn');
+  var back = document.getElementById('catBack');
+  var title = document.getElementById('catTitle');
+  var count = document.getElementById('catCount');
+  var intro = document.getElementById('catIntro');
+  var crumb = document.getElementById('crumbCat');
   function renderMore(){
     var next = rows.slice(shown, shown + BATCH);
     list.insertAdjacentHTML('beforeend', next.map(Q.rowHTML).join(''));
     shown += next.length;
-    if (btn) btn.style.display = shown >= rows.length ? 'none' : '';
+    btn.hidden = shown >= rows.length;
   }
   if (btn) btn.addEventListener('click', renderMore);
-  Promise.all([Q.getJSON(Q.DATA + 'cat-anti.json'), Q.nawaqis()]).then(function(res){
-    var data = res[0];
-    rows = data;
-    document.getElementById('catCount').textContent = Q.fmtCount(rows.length) + ' صنف';
-    renderMore();
+  var want = null;
+  try { want = new URLSearchParams(window.location.search).get('cat'); } catch (e) {}
+  Promise.all([Q.getJSON(Q.DATA + 'categories.json'), Q.meta(), Q.nawaqis()]).then(function(res){
+    var cats = res[0], meta = res[1];
+    var files = (meta.item_shards || []).map(function(sh){ return sh.file; });
+    if (!files.length) files = ['items-00.json'];
+    return Promise.all(files.map(function(f){ return Q.getJSON(Q.DATA + f); })).then(function(shards){
+      var bySid = {};
+      shards.forEach(function(recs){ recs.forEach(function(r){ bySid[r[0]] = [r[0], r[2], r[3], r[11], r[4], r[16]]; }); });
+      var chosen = null;
+      cats.forEach(function(c){ if (c.id === want) chosen = c; });
+      if (chosen) {
+        title.textContent = chosen.name;
+        if (crumb) crumb.textContent = ' \u2039 ' + chosen.name;
+        if (intro) intro.hidden = true;
+        rows = chosen.sids.map(function(sid){ return bySid[sid]; }).filter(Boolean);
+        count.textContent = Q.fmtCount(rows.length) + ' صنف';
+        if (back) back.hidden = false;
+        renderMore();
+      } else {
+        var total = 0;
+        grid.innerHTML = cats.map(function(c){
+          total += c.sids.length;
+          return '<a class="use" href="category.html?cat=' + c.id + '"><b>' + Q.esc(c.name) + '</b><span>' + Q.fmtCount(c.sids.length) + '</span></a>';
+        }).join('');
+        count.textContent = Q.fmtCount(total) + ' صنف';
+      }
+    });
   }).catch(function(e){ console.error('category wiring failed', e); });
 })();
 </script>
