@@ -138,6 +138,264 @@ var TC = (function () {
     };
   }
 
+  /* ---------- extended calculators (2026-12-09 deepening round) ----------
+     The original calculators above are unchanged. These add the richer
+     outputs: pregnancy by five methods with week-by-week fetal data, age
+     with Hijri input and totals, ovulation with peak days and test dates,
+     multi-cycle period forecasts with today's phase, calories with macro
+     plans and water, BMI with ideal-weight formulas and body-fat estimate. */
+
+  /* Hijri (y, m, d) -> Gregorian Date, by binary search over Intl Umalqura.
+     Hijri tuples increase monotonically with the Gregorian date. */
+  function hijriToGregorian(hy, hm, hd) {
+    if (!hy || !hm || !hd || hm < 1 || hm > 12 || hd < 1 || hd > 30 || hy < 1300 || hy > 1600) return null;
+    function cmp(date) {
+      var p = hijriParts(date);
+      if (p.y !== hy) return p.y < hy ? -1 : 1;
+      if (p.m !== hm) return p.m < hm ? -1 : 1;
+      if (p.d !== hd) return p.d < hd ? -1 : 1;
+      return 0;
+    }
+    /* rough estimate: 1/1/1445 AH = 19/7/2023, Hijri year ~354.37 days */
+    var estDays = Math.round((hy - 1445) * 354.367 + (hm - 1) * 29.53 + (hd - 1));
+    var anchor = new Date(2023, 6, 19);
+    var lo = addDays(anchor, estDays - 45), hi = addDays(anchor, estDays + 45);
+    while (daysBetween(lo, hi) > 0) {
+      var mid = addDays(lo, Math.floor(daysBetween(lo, hi) / 2));
+      var c = cmp(mid);
+      if (c === 0) return mid;
+      if (c < 0) lo = addDays(mid, 1); else hi = addDays(mid, -1);
+    }
+    return cmp(lo) === 0 ? lo : null; /* null: that Hijri date does not exist (e.g. 30th of a 29-day month) */
+  }
+  function dateToStr(d) {
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function ageX(dobStr, today) {
+    var base = ageCalc(dobStr, today);
+    if (base.error) return base;
+    var dob = pdate(dobStr); today = today || new Date();
+    var nb = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
+    if (dob.getMonth() === 1 && dob.getDate() === 29 && nb.getDate() !== 29) nb = new Date(today.getFullYear(), 1, 28);
+    if (daysBetween(today, nb) < 0) {
+      nb = new Date(today.getFullYear() + 1, dob.getMonth(), dob.getDate());
+      if (dob.getMonth() === 1 && dob.getDate() === 29 && nb.getDate() !== 29) nb = new Date(today.getFullYear() + 1, 1, 28);
+    }
+    base.totalWeeks = Math.floor(base.totalDays / 7);
+    base.totalHours = base.totalDays * 24;
+    base.totalMinutes = base.totalDays * 1440;
+    base.nextBirthdayStr = fmt(nb);
+    base.daysToBirthday = daysBetween(today, nb);
+    base.turningAge = nb.getFullYear() - dob.getFullYear();
+    base.day10000Str = fmt(addDays(dob, 10000));
+    return base;
+  }
+
+  /* week-by-week fetal development: [size analogy, length, weight, note]
+     Average published figures, for orientation only. */
+  var FETAL = {
+    4: ['بذرة خشخاش', '0.2 سم', 'أقل من 1 جم', 'بيتكون الأنبوب العصبي اللي هيبقى المخ والحبل الشوكي، وبداية القلب.'],
+    5: ['حبة سمسم', '0.3 سم', 'أقل من 1 جم', 'القلب بيبدأ ينبض، وملامح الوجه الأولى بتظهر.'],
+    6: ['حبة عدس', '0.6 سم', 'حوالي 1 جم', 'براعم الدراعين والرجلين بتظهر، ونبض القلب بيبقى أوضح في السونار.'],
+    7: ['حبة توت أزرق', '1 سم', 'حوالي 1 جم', 'المخ بينمو بسرعة كبيرة، والأصابع بتبدأ تتكون.'],
+    8: ['حبة فاصوليا', '1.6 سم', 'حوالي 1 جم', 'كل الأعضاء الأساسية اتكونت، والجنين بيبدأ حركات بسيطة.'],
+    9: ['حبة عنب', '2.3 سم', 'حوالي 2 جم', 'الذيل الجنيني بيختفي، وأصابع الإيدين والرجلين بتبان بوضوح.'],
+    10: ['حبة فراولة', '3.1 سم', 'حوالي 4 جم', 'المفاصل بتشتغل، والأظافر بتبدأ تتكون.'],
+    11: ['حبة ليمون أخضر', '4.1 سم', 'حوالي 7 جم', 'براعم الأسنان بتتكون، والجنين يقدر يفتح ويقفل صوابعه.'],
+    12: ['حبة برقوق', '5.4 سم', 'حوالي 14 جم', 'ردود الأفعال بتبدأ، وده وقت سونار قياس الشفافية القفوية تقريبا.'],
+    13: ['قرن بسلة', '7.4 سم', 'حوالي 23 جم', 'بصمات الأصابع بتتكون، والأمعاء بترجع لمكانها الطبيعي في البطن.'],
+    14: ['ليمونة', '8.7 سم', 'حوالي 43 جم', 'الجنين بيبدأ يعمل تعبيرات بوشه، والكبد بيبدأ شغله.'],
+    15: ['تفاحة', '10.1 سم', 'حوالي 70 جم', 'الجنين بيحس بالضوء من بره البطن، والهيكل العظمي بيقوى.'],
+    16: ['حبة أفوكادو', '11.6 سم', 'حوالي 100 جم', 'العينين والودنين بقوا في مكانهم تقريبا، والحركة بتزيد.'],
+    17: ['حبة كمثرى', '13 سم', 'حوالي 140 جم', 'طبقة واقية بيضاء (الطلاء الدهني) بتبدأ تتكون على الجلد.'],
+    18: ['حبة فلفل رومي', '14.2 سم', 'حوالي 190 جم', 'الأذن الداخلية اكتملت، والجنين ممكن يبدأ يسمع.'],
+    19: ['حبة طماطم كبيرة', '15.3 سم', 'حوالي 240 جم', 'الحواس بتتطور بسرعة، والطلاء الدهني بيزيد.'],
+    20: ['موزة', '25.7 سم', 'حوالي 300 جم', 'وصلتِ لنص الحمل، وده وقت سونار فحص الأعضاء التفصيلي المعتاد.'],
+    21: ['حبة جزر كبيرة', '26.7 سم', 'حوالي 360 جم', 'حركات الجنين بتبقى أوضح وبتتحس أكتر.'],
+    22: ['حبة بابايا صغيرة', '27.8 سم', 'حوالي 430 جم', 'الشفايف والحواجب باينة، والعينين لسه مقفولين.'],
+    23: ['حبة جريب فروت', '28.9 سم', 'حوالي 500 جم', 'الجنين بيبدأ يميز الأصوات اللي حواليه أكتر.'],
+    24: ['شمامة صغيرة', '30 سم', 'حوالي 600 جم', 'الرئتين بتتفرع وبتتطور، والجلد لسه رقيق وشفاف.'],
+    25: ['قرنبيطة', '34.6 سم', 'حوالي 660 جم', 'الجنين بيستجيب لصوتك، وشعره بيبدأ يبان.'],
+    26: ['حبة خس', '35.6 سم', 'حوالي 760 جم', 'العينين بيبدأوا يفتحوا، والرئتين بيكملوا نمو.'],
+    27: ['حبة كرنب', '36.6 سم', 'حوالي 875 جم', 'الجنين بينام ويصحى بانتظام، والمخ بينمو بسرعة.'],
+    28: ['باذنجانة كبيرة', '37.6 سم', 'حوالي 1 كجم', 'الجنين بيرمش، والرموش اتكونت.'],
+    29: ['قرعة صغيرة', '38.6 سم', 'حوالي 1.15 كجم', 'العضلات والرئتين بيكملوا نضج، والراس بتكبر عشان المخ.'],
+    30: ['حبة كرنب كبيرة', '39.9 سم', 'حوالي 1.3 كجم', 'المخ بيتطور بسرعة وبيتكون فيه تجاعيد أكتر.'],
+    31: ['جوزة هند', '41.1 سم', 'حوالي 1.5 كجم', 'الجنين يقدر يدير راسه، وحركاته بقت قوية.'],
+    32: ['حزمة كرفس', '42.4 سم', 'حوالي 1.7 كجم', 'أظافر الرجلين اكتملت، والجنين بيتدرب على حركات التنفس.'],
+    33: ['أناناسة', '43.7 سم', 'حوالي 1.9 كجم', 'عضم الجمجمة لسه لين، وده بيسهل الولادة بعد كده.'],
+    34: ['شمامة', '45 سم', 'حوالي 2.15 كجم', 'الجهاز العصبي والرئتين بيكملوا نضج.'],
+    35: ['شمامة عسلية', '46.2 سم', 'حوالي 2.4 كجم', 'الكلى اكتملت، والكبد بيبدأ يشتغل.'],
+    36: ['حزمة خس روماني', '47.4 سم', 'حوالي 2.6 كجم', 'الجنين بيتمرن على المص والبلع استعدادا للرضاعة.'],
+    37: ['قرعة كبيرة', '48.6 سم', 'حوالي 2.9 كجم', 'الحمل بقى مكتمل مبكر، والجنين بيستعد للولادة.'],
+    38: ['حبة بطيخ صغيرة', '49.5 سم', 'حوالي 3.1 كجم', 'المخ والأعصاب بيكملوا تطورهم لحد يوم الولادة.'],
+    39: ['بطيخة صغيرة', '50.7 سم', 'حوالي 3.3 كجم', 'الحمل مكتمل، والجنين جاهز تقريبا للخروج.'],
+    40: ['بطيخة', '51.7 سم', 'حوالي 3.5 كجم', 'ده أسبوع موعد الولادة المتوقع، ونسبة قليلة بس من الأطفال بييجوا في اليوم بالظبط.']
+  };
+  var PREG_MONTHS = [[4, 1], [8, 2], [13, 3], [17, 4], [22, 5], [27, 6], [31, 7], [35, 8], [40, 9]];
+  function pregMonth(week) {
+    for (var i = 0; i < PREG_MONTHS.length; i++) if (week <= PREG_MONTHS[i][0]) return PREG_MONTHS[i][1];
+    return 9;
+  }
+
+  /* Pregnancy from any of the five methods. Everything is reduced to the
+     implied first day of the last period, then the same math as the
+     original LMP calculator applies. */
+  function pregnancyBy(method, v, today) {
+    today = today || new Date();
+    var lmp = null;
+    if (method === 'lmp') {
+      lmp = pdate(v.lmp);
+      if (!lmp) return { error: 'من فضلك اختاري أول يوم في آخر دورة.' };
+    } else if (method === 'conc') {
+      var c = pdate(v.conc);
+      if (!c) return { error: 'من فضلك اختاري تاريخ الإخصاب.' };
+      lmp = addDays(c, -14);
+    } else if (method === 'ivf') {
+      var t = pdate(v.ivf);
+      if (!t) return { error: 'من فضلك اختاري تاريخ إرجاع الأجنة.' };
+      lmp = addDays(t, -(v.day === 5 ? 19 : 17));
+    } else if (method === 'us') {
+      var s = pdate(v.us), ga = (v.weeks || 0) * 7 + (v.days || 0);
+      if (!s || ga <= 0 || ga >= 280) return { error: 'من فضلك اختاري تاريخ السونار وعمر الحمل وقتها بالأسابيع والأيام.' };
+      lmp = addDays(s, -ga);
+    } else if (method === 'edd') {
+      var e = pdate(v.edd);
+      if (!e) return { error: 'من فضلك اختاري موعد الولادة المعروف.' };
+      lmp = addDays(e, -280);
+    } else {
+      return { error: 'طريقة حساب غير معروفة.' };
+    }
+    var due = addDays(lmp, 280);
+    var days = daysBetween(lmp, today);
+    var out = {
+      due: due, dueStr: fmt(due), dueHijri: hijriLong(due),
+      lmpStr: fmt(lmp), concStr: fmt(addDays(lmp, 14)), days: days,
+      remaining: 280 - days,
+      endT1Str: fmt(addDays(lmp, 91)), endT2Str: fmt(addDays(lmp, 189)),
+      fullTermStr: fmt(addDays(lmp, 259)),
+      notStarted: days < 0
+    };
+    if (days >= 0) {
+      out.week = Math.floor(days / 7) + 1;
+      out.dayInWeek = days % 7;
+      out.progress = Math.max(0, Math.min(100, Math.round(days / 280 * 100)));
+      out.trimester = out.week <= 13 ? 'الأول' : (out.week <= 27 ? 'الثاني' : 'الثالث');
+      out.month = pregMonth(Math.min(out.week, 40));
+      out.overdue = days > 280;
+      out.fetal = FETAL[Math.max(4, Math.min(40, out.week))] || null;
+    }
+    return out;
+  }
+
+  function ovulationX(lmpStr, cycle) {
+    var base = ovulationCalc(lmpStr, cycle);
+    if (base.error) return base;
+    var lmp = pdate(lmpStr);
+    var ov = addDays(lmp, cycle - 14);
+    base.peakFromStr = fmt(addDays(ov, -2));
+    base.peakToStr = fmt(ov);
+    base.bloodTestStr = fmt(addDays(ov, 11));
+    base.homeTestStr = base.nextStr;
+    base.eddStr = fmt(addDays(lmp, 280));
+    base.cycles = [];
+    for (var i = 1; i <= 3; i++) {
+      var s = addDays(lmp, cycle * i), o2 = addDays(s, cycle - 14);
+      base.cycles.push({
+        startStr: fmt(s), ovStr: fmt(o2),
+        fertileFromStr: fmt(addDays(o2, -5)), fertileToStr: fmt(addDays(o2, 1))
+      });
+    }
+    return base;
+  }
+
+  function periodN(lmpStr, cycle, dur, n, today) {
+    var lmp = pdate(lmpStr);
+    if (!lmp || !cycle || cycle < 21 || cycle > 35 || !dur || dur < 2 || dur > 10) {
+      return { error: 'من فضلك املأ الخانات بقيم صحيحة (طول الدورة من 21 إلى 35 يوم، ومدة الدورة من 2 إلى 10 أيام).' };
+    }
+    var list = [];
+    for (var i = 1; i <= n; i++) {
+      var s = addDays(lmp, cycle * i), ov = addDays(s, cycle - 14);
+      list.push({
+        startStr: fmt(s), endStr: fmt(addDays(s, dur - 1)), ovStr: fmt(ov),
+        fertileFromStr: fmt(addDays(ov, -5)), fertileToStr: fmt(addDays(ov, 1))
+      });
+    }
+    var out = { list: list };
+    today = today || new Date();
+    var since = daysBetween(lmp, today);
+    if (since >= 0) {
+      var pos = since % cycle, ovOff = cycle - 14;
+      var phase;
+      if (pos < dur) phase = { name: 'مرحلة الحيض', txt: 'أنتِ في أيام الدورة نفسها. الراحة والأكل الغني بالحديد بيساعدوا في الأيام دي.' };
+      else if (pos < ovOff - 5) phase = { name: 'الطور الجريبي', txt: 'جسمك بيجهز بويضة جديدة، والطاقة والمزاج بيتحسنوا تدريجيا عند معظم السيدات.' };
+      else if (pos <= ovOff + 1) phase = { name: 'أيام التبويض والخصوبة', txt: 'دي أعلى أيام الخصوبة في دورتك، والتبويض المتوقع حوالين اليوم ده.' };
+      else phase = { name: 'الطور الأصفري (ما قبل الدورة)', txt: 'جسمك بيستعد للدورة الجاية، وأعراض ما قبل الدورة زي التوتر وحساسية الصدر ممكن تظهر في الأيام دي.' };
+      out.phase = { dayNum: pos + 1, name: phase.name, txt: phase.txt };
+    }
+    return out;
+  }
+
+  var MACRO_PLANS = [
+    { key: 'balanced', name: 'متوازن', p: 20, c: 50, f: 30 },
+    { key: 'hipro', name: 'عالي البروتين', p: 30, c: 40, f: 30 },
+    { key: 'lowcarb', name: 'قليل الكربوهيدرات', p: 30, c: 25, f: 45 }
+  ];
+  function macrosFor(cal) {
+    return MACRO_PLANS.map(function (pl) {
+      return {
+        name: pl.name,
+        proteinG: Math.round(cal * pl.p / 100 / 4),
+        carbsG: Math.round(cal * pl.c / 100 / 4),
+        fatG: Math.round(cal * pl.f / 100 / 9)
+      };
+    });
+  }
+  function caloriesX(sex, age, w, h, actKey, bfPct) {
+    var base = caloriesCalc(sex, age, w, h, actKey);
+    if (base.error) return base;
+    var hb = sex === 'm' ? 88.362 + 13.397 * w + 4.799 * h - 5.677 * age
+                         : 447.593 + 9.247 * w + 3.098 * h - 4.330 * age;
+    base.hbBmr = Math.round(hb);
+    if (bfPct && bfPct >= 3 && bfPct <= 60) {
+      base.kmBmr = Math.round(370 + 21.6 * w * (1 - bfPct / 100));
+    }
+    base.macros = macrosFor(base.maintain);
+    base.sugar10G = Math.round(base.maintain * 0.10 / 4);
+    base.sugar5G = Math.round(base.maintain * 0.05 / 4);
+    var waterMl = Math.round(w * 35);
+    base.waterL = (waterMl / 1000).toFixed(1);
+    base.waterCups = Math.round(waterMl / 240);
+    return base;
+  }
+
+  function bmiX(w, h, sex, age) {
+    var base = bmiCalc(w, h);
+    if (base.error) return base;
+    var m = h / 100, inches = h / 2.54, over = inches - 60, male = sex === 'm';
+    base.ideal = {
+      devine: (male ? 50 : 45.5) + 2.3 * over,
+      robinson: (male ? 52 : 49) + (male ? 1.9 : 1.7) * over,
+      miller: (male ? 56.2 : 53.1) + (male ? 1.41 : 1.36) * over,
+      hamwi: (male ? 48 : 45.5) + (male ? 2.7 : 2.2) * over
+    };
+    var lo = 18.5 * m * m, hi = 24.9 * m * m;
+    base.toLose = base.bmi >= 25 ? Math.round((w - hi) * 10) / 10 : 0;
+    base.toGain = base.bmi < 18.5 ? Math.round((lo - w) * 10) / 10 : 0;
+    if (age && age >= 18 && age <= 100) {
+      var bf = 1.20 * base.bmi + 0.23 * age - 10.8 * (male ? 1 : 0) - 5.4;
+      base.bodyFat = Math.round(bf * 10) / 10;
+      base.fatMass = Math.round(w * bf / 100 * 10) / 10;
+      var cats = male ? [[5, 'دهون أساسية'], [13, 'رياضي'], [17, 'لياقة جيدة'], [24, 'متوسط'], [1e9, 'مرتفع (سمنة)']]
+                      : [[13, 'دهون أساسية'], [20, 'رياضية'], [24, 'لياقة جيدة'], [31, 'متوسط'], [1e9, 'مرتفع (سمنة)']];
+      for (var i = 0; i < cats.length; i++) if (bf <= cats[i][0]) { base.bodyFatCat = cats[i][1]; break; }
+    }
+    return base;
+  }
+
   /* ---------- WHO growth engine (LMS) ---------- */
   function lmsAt(table, x) {
     if (!table || !table.length) return null;
@@ -234,6 +492,9 @@ var TC = (function () {
     pdate: pdate, fmt: fmt, addDays: addDays, daysBetween: daysBetween, todayStr: todayStr,
     age: ageCalc, pregnancy: pregnancyCalc, ovulation: ovulationCalc, period: periodCalc,
     calories: caloriesCalc, bmi: bmiCalc, growth: growthCalc,
+    ageX: ageX, pregnancyBy: pregnancyBy, ovulationX: ovulationX, periodN: periodN,
+    caloriesX: caloriesX, bmiX: bmiX, hijriToGregorian: hijriToGregorian,
+    dateToStr: dateToStr, hijriLong: hijriLong,
     _lmsAt: lmsAt, _zScore: zScore, _phi: phi, _metric: metric
   };
 })();
@@ -257,63 +518,160 @@ if (typeof document !== 'undefined') {
     var measEl = document.getElementById('in_meas');
     if (measEl && !measEl.value) measEl.value = TC.todayStr();
 
+    /* method tabs inside the card (pregnancy methods, age input mode):
+       toggle the active tab + its pane, and swap the button label if the
+       tab carries data-btn. Panes are the form's [data-pane] blocks. */
+    function activePane() {
+      var on = form.querySelector('.tctab.on');
+      return on ? on.getAttribute('data-pane') : null;
+    }
+    var tabs = form.querySelectorAll('.tctab');
+    if (tabs.length) {
+      var submitBtn = form.querySelector('.tcbtn');
+      function applyPanes(target) {
+        form.querySelectorAll('.tcpane').forEach(function (pn) {
+          var active = pn.getAttribute('data-pane') === target;
+          pn.hidden = !active;
+          pn.querySelectorAll('input, select').forEach(function (inp) { inp.disabled = !active; });
+        });
+      }
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) { t.classList.toggle('on', t === tab); });
+          applyPanes(tab.getAttribute('data-pane'));
+          if (submitBtn && tab.getAttribute('data-btn')) submitBtn.textContent = tab.getAttribute('data-btn');
+        });
+      });
+      var firstOn = form.querySelector('.tctab.on');
+      if (firstOn) applyPanes(firstOn.getAttribute('data-pane'));
+    }
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (kind === 'age') {
-        var a = TC.age(val('in_dob'));
+        var dobStr = val('in_dob');
+        if (activePane() === 'hijri') {
+          var hg = TC.hijriToGregorian(num('in_hy'), num('in_hm'), num('in_hd'));
+          if (!hg) return fail('من فضلك اكتب تاريخ ميلاد هجري صحيح (يوم وشهر وسنة).');
+          dobStr = TC.dateToStr(hg);
+        }
+        var a = TC.ageX(dobStr);
         if (a.error) return fail(a.error);
         show('<p>' + pill('العمر بالميلادي', 'ok') + '</p>' +
-          '<p>عمرك: <b>' + a.greg.y + ' سنة و' + a.greg.m + ' شهر و' + a.greg.d + ' يوم</b> (إجمالي ' + a.totalDays.toLocaleString('en') + ' يوم).</p>' +
-          '<p>اتولدت يوم <b>' + a.weekday + '</b>.</p>' +
+          '<p>عمرك: <b>' + a.greg.y + ' سنة و' + a.greg.m + ' شهر و' + a.greg.d + ' يوم</b>.</p>' +
+          '<p>يعني عشت لحد النهاردة <b>' + a.totalDays.toLocaleString('en') + ' يوم</b>، وده يساوي <b>' + a.totalWeeks.toLocaleString('en') + ' أسبوع</b>، أو <b>' + a.totalHours.toLocaleString('en') + ' ساعة</b>، أو <b>' + a.totalMinutes.toLocaleString('en') + ' دقيقة</b>.</p>' +
+          '<p>اتولدت يوم <b>' + a.weekday + '</b>، ويوم ميلادك رقم 10,000 كان أو هيكون يوم <b>' + a.day10000Str + '</b>.</p>' +
+          '<p>عيد ميلادك الجاي يوم <b>' + a.nextBirthdayStr + '</b>' + (a.daysToBirthday === 0 ? '، وهو النهاردة، كل سنة وأنت طيب.' : '، فاضل عليه <b>' + a.daysToBirthday + ' يوم</b>، وهتكمل فيه <b>' + a.turningAge + ' سنة</b>.') + '</p>' +
           '<p>' + pill('العمر بالهجري', 'ok') + '</p>' +
           '<p>عمرك بالهجري: <b>' + a.hijri.y + ' سنة و' + a.hijri.m + ' شهر و' + a.hijri.d + ' يوم</b>.</p>' +
           '<p>تاريخ ميلادك بالهجري: ' + a.hijriDob + '.</p>');
       }
       else if (kind === 'pregnancy') {
-        var p = TC.pregnancy(val('in_lmp'));
+        var method = activePane() || 'lmp';
+        var p = TC.pregnancyBy(method, {
+          lmp: val('in_lmp'), conc: val('in_conc'),
+          ivf: val('in_ivf'), day: num('in_ivf_day'),
+          us: val('in_us'), weeks: num('in_us_w'), days: num('in_us_d'),
+          edd: val('in_edd')
+        });
         if (p.error) return fail(p.error);
-        var html = '<p>' + pill('الثلث ' + p.trimester + ' من الحمل', 'ok') + '</p>' +
-          '<p>موعد الولادة المتوقع: <b>' + p.dueStr + '</b>.</p>' +
-          '<p>أنتِ دلوقتي في <b>الأسبوع ' + p.week + '</b> (اليوم ' + (p.dayInWeek + 1) + ' منه)، وعدى ' + p.days + ' يوم من آخر دورة.</p>' +
-          '<div class="prog"><span style="width:' + p.progress + '%"></span></div>' +
-          '<p>أنجزتِ حوالي <b>' + p.progress + '%</b> من مدة الحمل';
-        html += p.overdue ? '، وتاريخ الولادة المتوقع عدى من ' + (-p.remaining) + ' يوم، فالمتابعة مع الطبيب دلوقتي أهم من أي وقت.</p>'
-                          : '، وفاضل حوالي <b>' + p.remaining + ' يوم</b> على الموعد المتوقع.</p>';
+        var html = '<p>موعد الولادة المتوقع: <b>' + p.dueStr + '</b>، وبالهجري: <b>' + p.dueHijri + '</b>.</p>' +
+          '<p>بداية الحمل (أول يوم في آخر دورة): <b>' + p.lmpStr + '</b>، ويوم الإخصاب التقديري: <b>' + p.concStr + '</b>.</p>';
+        if (p.notStarted) {
+          html += '<p>حسب التواريخ اللي دخلتيها، الحمل لسه هيبدأ يوم <b>' + p.lmpStr + '</b>، فتابعي من هنا بعد ما يبدأ.</p>';
+        } else {
+          html += '<p>' + pill('الثلث ' + p.trimester + ' من الحمل - الشهر ' + p.month, 'ok') + '</p>' +
+            '<p>أنتِ دلوقتي في <b>الأسبوع ' + p.week + '</b> (اليوم ' + (p.dayInWeek + 1) + ' منه)، وعدى ' + p.days + ' يوم من بداية الحمل.</p>' +
+            '<div class="prog"><span style="width:' + p.progress + '%"></span></div>' +
+            '<p>أنجزتِ حوالي <b>' + p.progress + '%</b> من مدة الحمل';
+          html += p.overdue ? '، وتاريخ الولادة المتوقع عدى من ' + (-p.remaining) + ' يوم، فالمتابعة مع الطبيب دلوقتي أهم من أي وقت.</p>'
+                            : '، وفاضل حوالي <b>' + p.remaining + ' يوم</b> على الموعد المتوقع.</p>';
+          if (p.fetal && p.week >= 4 && p.week <= 40) {
+            html += '<div class="fetalcard"><p><b>جنينك في الأسبوع ' + p.week + ':</b> حجمه تقريبا زي <b>' + p.fetal[0] + '</b>، طوله حوالي <b>' + p.fetal[1] + '</b> ووزنه <b>' + p.fetal[2] + '</b>.</p>' +
+              '<p>' + p.fetal[3] + '</p>' +
+              '<p class="calcnote">الأحجام والأوزان دي متوسطات تقريبية، وكل جنين بينمو بمعدله.</p></div>';
+          }
+          html += '<div class="statgrid">' +
+            '<div class="statbox"><span>إتمام الثلث الأول</span><b>' + p.endT1Str + '</b></div>' +
+            '<div class="statbox"><span>إتمام الثلث الثاني</span><b>' + p.endT2Str + '</b></div>' +
+            '<div class="statbox"><span>اكتمال الحمل (37 أسبوع)</span><b>' + p.fullTermStr + '</b></div>' +
+            '</div>' +
+            '<p>الولادة بين الأسبوع 37 و42 بتعتبر في وقتها، ونسبة قليلة بس من الأطفال بييجوا في يوم الموعد المتوقع بالظبط.</p>';
+        }
         show(html);
       }
       else if (kind === 'ovulation') {
-        var o = TC.ovulation(val('in_lmp'), num('in_cycle'));
+        var o = TC.ovulationX(val('in_lmp'), num('in_cycle'));
         if (o.error) return fail(o.error);
+        var ocyc = o.cycles.map(function (cy, i) {
+          return '<div class="perrow"><b>الدورة ' + (i + 2) + ':</b> تبدأ ' + cy.startStr + '، والتبويض المتوقع ' + cy.ovStr + '، وأيام الخصوبة من ' + cy.fertileFromStr + ' إلى ' + cy.fertileToStr + '</div>';
+        }).join('');
         show('<p>' + pill('يوم التبويض المتوقع: ' + o.ovStr, 'ok') + '</p>' +
-          '<p>أيام الخصوبة الأعلى: من <b>' + o.fertileFromStr + '</b> إلى <b>' + o.fertileToStr + '</b>.</p>' +
+          '<p>أيام الخصوبة: من <b>' + o.fertileFromStr + '</b> إلى <b>' + o.fertileToStr + '</b>، وأعلى 3 أيام خصوبة من <b>' + o.peakFromStr + '</b> إلى <b>' + o.peakToStr + '</b> (اليومين اللي قبل التبويض ويوم التبويض نفسه).</p>' +
           '<p>الدورة الجاية متوقعة يوم <b>' + o.nextStr + '</b>.</p>' +
-          '<p>الحساب ده تقديري وبيعتمد على انتظام الدورة، وممكن يختلف من شهر للتاني.</p>');
+          '<p>لو بتخططي للحمل: تحليل الدم ممكن يبين الحمل من يوم <b>' + o.bloodTestStr + '</b> تقريبا، والاختبار المنزلي أدق من يوم تأخر الدورة (<b>' + o.homeTestStr + '</b>)، ولو طلع سلبي قبله أعيديه بعد 3 أيام. ولو حصل حمل في الدورة دي، موعد الولادة المتوقع هيكون <b>' + o.eddStr + '</b>.</p>' +
+          '<p><b>الدورات الجاية:</b></p>' + ocyc +
+          '<p>الحساب ده تقديري وبيعتمد على انتظام الدورة، وممكن يختلف من شهر للتاني، ومش بيصلح كوسيلة وحيدة لمنع الحمل.</p>');
       }
       else if (kind === 'period') {
-        var per = TC.period(val('in_lmp'), num('in_cycle'), num('in_dur'));
+        var per = TC.periodN(val('in_lmp'), num('in_cycle'), num('in_dur'), 6);
         if (per.error) return fail(per.error);
         var rows = per.list.map(function (it, i) {
-          return '<div class="perrow"><b>الدورة ' + (i + 1) + ':</b> من ' + it.startStr + ' إلى ' + it.endStr + '</div>';
+          return '<div class="perrow"><b>الدورة ' + (i + 1) + ':</b> من ' + it.startStr + ' إلى ' + it.endStr + '<br>التبويض المتوقع: ' + it.ovStr + '، وأيام الخصوبة من ' + it.fertileFromStr + ' إلى ' + it.fertileToStr + '</div>';
         }).join('');
-        show('<p>' + pill('الدورات الجاية المتوقعة', 'ok') + '</p>' + rows +
+        var phHtml = '';
+        if (per.phase) {
+          phHtml = '<p>' + pill('مرحلتك اليوم: ' + per.phase.name + ' (اليوم ' + per.phase.dayNum + ' من دورتك)', 'ok') + '</p>' +
+            '<p>' + per.phase.txt + '</p>';
+        }
+        show(phHtml + '<p>' + pill('الدورات الجاية المتوقعة', 'ok') + '</p>' + rows +
           '<p>التواريخ تقديرية وبتتغير مع أي تغير في طول دورتك المعتاد.</p>');
       }
       else if (kind === 'calories') {
-        var c = TC.calories(val('in_sex'), num('in_age'), num('in_w'), num('in_h'), val('in_act'));
+        var c = TC.caloriesX(val('in_sex'), num('in_age'), num('in_w'), num('in_h'), val('in_act'), num('in_bf'));
         if (c.error) return fail(c.error);
+        var mrows = c.macros.map(function (mp) {
+          return '<tr><td>' + mp.name + '</td><td>' + mp.proteinG + ' جم</td><td>' + mp.carbsG + ' جم</td><td>' + mp.fatG + ' جم</td></tr>';
+        }).join('');
+        var cmpHtml = '<p>بمعادلة هاريس-بنديكت المعدلة، معدل حرقك الأساسي <b>' + c.hbBmr.toLocaleString('en') + ' سعرة</b>، وهو قريب من نتيجة ميفلين-سانت جور اللي بنعتمدها هنا.</p>';
+        if (c.kmBmr) cmpHtml += '<p>وبمعادلة كاتش-مكاردل (من نسبة الدهون اللي دخلتها): <b>' + c.kmBmr.toLocaleString('en') + ' سعرة</b>، وهي الأنسب للرياضيين وأصحاب الكتلة العضلية العالية.</p>';
         show('<p>' + pill('احتياجك اليومي: ' + c.maintain.toLocaleString('en') + ' سعرة', 'ok') + '</p>' +
-          '<p>معدل الحرق الأساسي (جسمك بيحرقه في الراحة التامة): <b>' + c.bmr.toLocaleString('en') + ' سعرة</b>.</p>' +
+          '<p>معدل الحرق الأساسي (جسمك بيحرقه في الراحة التامة): <b>' + c.bmr.toLocaleString('en') + ' سعرة</b>.</p>' + cmpHtml +
           '<p>للحفاظ على وزنك: <b>' + c.maintain.toLocaleString('en') + ' سعرة</b> يوميا.<br>' +
           'لإنقاص الوزن تدريجيا: حوالي <b>' + c.lose.toLocaleString('en') + ' سعرة</b> يوميا.<br>' +
-          'لزيادة الوزن تدريجيا: حوالي <b>' + c.gain.toLocaleString('en') + ' سعرة</b> يوميا.</p>');
+          'لزيادة الوزن تدريجيا: حوالي <b>' + c.gain.toLocaleString('en') + ' سعرة</b> يوميا.</p>' +
+          '<p><b>توزيع سعرات التثبيت على البروتين والكربوهيدرات والدهون:</b></p>' +
+          '<table class="ttable"><tr><th>النظام</th><th>بروتين</th><th>كربوهيدرات</th><th>دهون</th></tr>' + mrows + '</table>' +
+          '<p>حد السكر المضاف الموصى به من منظمة الصحة العالمية: أقل من <b>' + c.sugar10G + ' جم</b> في اليوم، والأفضل أقل من <b>' + c.sugar5G + ' جم</b>.</p>' +
+          '<p>واحتياجك التقريبي من الماء: حوالي <b>' + c.waterL + ' لتر</b> في اليوم (حوالي ' + c.waterCups + ' كوباية)، وبيزيد مع الحر والرياضة.</p>');
       }
       else if (kind === 'bmi') {
-        var b = TC.bmi(num('in_w'), num('in_h'));
+        var b = TC.bmiX(num('in_w'), num('in_h'), val('in_sex'), num('in_age'));
         if (b.error) return fail(b.error);
+        var catRows = [
+          ['أقل من 16', 'نحافة شديدة'], ['16 - 16.9', 'نحافة متوسطة'], ['17 - 18.4', 'نحافة خفيفة'],
+          ['18.5 - 24.9', 'وزن طبيعي'], ['25 - 29.9', 'زيادة وزن'], ['30 - 34.9', 'سمنة (درجة أولى)'],
+          ['35 - 39.9', 'سمنة (درجة ثانية)'], ['40 أو أكتر', 'سمنة (درجة ثالثة)']
+        ];
+        var myRow = b.bmi < 16 ? 0 : b.bmi < 17 ? 1 : b.bmi < 18.5 ? 2 : b.bmi < 25 ? 3 : b.bmi < 30 ? 4 : b.bmi < 35 ? 5 : b.bmi < 40 ? 6 : 7;
+        var catHtml = catRows.map(function (r, i) {
+          return '<tr' + (i === myRow ? ' class="me"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + (i === myRow ? ' (أنت هنا)' : '') + '</td></tr>';
+        }).join('');
+        var goalHtml = '';
+        if (b.toLose > 0) goalHtml = '<p>عشان توصل لحدود الوزن الطبيعي لطولك، محتاج تنقص حوالي <b>' + b.toLose + ' كجم</b> على الأقل، بمعدل آمن من نص كيلو لكيلو في الأسبوع.</p>';
+        else if (b.toGain > 0) goalHtml = '<p>عشان توصل لحدود الوزن الطبيعي لطولك، محتاج تزيد حوالي <b>' + b.toGain + ' كجم</b> على الأقل، ويفضل بمتابعة طبية لو النحافة جديدة أو مصحوبة بأعراض.</p>';
+        else goalHtml = '<p>وزنك داخل النطاق الطبيعي لطولك، حافظ عليه بنشاط منتظم وأكل متوازن.</p>';
+        var bfHtml = '';
+        if (b.bodyFat !== undefined) {
+          bfHtml = '<p>نسبة الدهون التقديرية في جسمك: حوالي <b>' + b.bodyFat + '%</b> (تصنيفها: <b>' + b.bodyFatCat + '</b>)، ووزن الدهون حوالي <b>' + b.fatMass + ' كجم</b>. دي نسبة تقديرية من المؤشر والعمر، والقياس الأدق بيبقى بجهاز تحليل مكونات الجسم.</p>';
+        }
         show('<p>' + pill('مؤشر كتلة الجسم: ' + b.bmiStr + ' - ' + b.cat, b.cls) + '</p>' +
           '<p>المؤشر بيتحسب من الوزن والطول، وقيمته عندك <b>' + b.bmiStr + '</b> وده بيتحط في فئة <b>' + b.cat + '</b>.</p>' +
           '<div class="bmibar" dir="ltr"><span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span><i style="left:' + b.barPct + '%"></i></div>' +
-          '<p>نطاق الوزن الطبيعي لطولك: من <b>' + b.loStr + '</b> إلى <b>' + b.hiStr + ' كجم</b>.</p>' +
+          '<p>نطاق الوزن الطبيعي لطولك: من <b>' + b.loStr + '</b> إلى <b>' + b.hiStr + ' كجم</b>.</p>' + goalHtml +
+          '<p><b>جدول تصنيف المؤشر للبالغين (منظمة الصحة العالمية):</b></p>' +
+          '<table class="ttable"><tr><th>المؤشر</th><th>التصنيف</th></tr>' + catHtml + '</table>' +
+          '<p><b>الوزن المثالي لطولك بأربع معادلات طبية معروفة:</b> ديفاين <b>' + b.ideal.devine.toFixed(1) + ' كجم</b>، روبنسون <b>' + b.ideal.robinson.toFixed(1) + ' كجم</b>، ميلر <b>' + b.ideal.miller.toFixed(1) + ' كجم</b>، هاموي <b>' + b.ideal.hamwi.toFixed(1) + ' كجم</b>. المعادلات دي تقديرات قديمة بتختلف بينها، والنطاق الطبيعي اللي فوق هو المرجع الأهم.</p>' + bfHtml +
           '<p>المؤشر مقياس عام ومش بيفرق بين العضلات والدهون، فلو طبيعة جسمك رياضية خلي الحكم النهائي للطبيب.</p>');
       }
       else if (kind === 'growth') {

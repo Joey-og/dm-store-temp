@@ -557,3 +557,93 @@ footer.site .links.tools a{color:rgba(255,255,255,.7)}
   .catlist .arow .meta{font-size:12px}
   .catlist .arow .pr{font-size:15px; margin-inline-start:auto}
 }
+
+/* tools restyle 2026-12-09 (owner-approved reference pattern): each calculator
+   becomes ONE colored gradient card - colored header with title, one-line
+   description and the three trust chips, then a white inner panel holding
+   method tabs, clearly boxed fields with labels and hints, and one big
+   full-width calculate button in the card color. Per-tool colors come from
+   the --tc1/--tc2 custom properties set inline on .toolcard. */
+.toolcard{border-radius:26px;padding:26px 22px 20px;color:#fff;background:linear-gradient(140deg,var(--tc1),var(--tc2));box-shadow:0 12px 32px rgba(20,20,60,.18);margin-bottom:14px}
+.tchead{display:flex;gap:14px;align-items:flex-start}
+.tcicon{flex:0 0 auto;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;color:#fff}
+.tcicon .ic{width:28px;height:28px}
+.tctitle{flex:1;min-width:0}
+.tctitle h1{font-size:24px;margin:2px 0 6px;color:#fff;line-height:1.4}
+.tctitle p{color:rgba(255,255,255,.93);line-height:1.9;font-size:14.5px}
+.toolcard .tchips{margin-top:14px}
+.toolcard .tchip{background:rgba(255,255,255,.22);color:#fff}
+.tcpanel{background:#fff;border-radius:20px;padding:18px;margin-top:18px;color:var(--ink)}
+.tcpanel .calcres{margin-top:16px}
+.tcnote{color:rgba(255,255,255,.88);font-size:12.5px;margin-top:12px;text-align:center;line-height:1.8}
+.tcform{display:flex;flex-direction:column;gap:14px}
+.tcfield label{display:block;font-size:13.5px;font-weight:700;margin-bottom:6px}
+.tcfield input,.tcfield select{width:100%;font-family:inherit;font-size:15px;padding:12px 13px;border:1.5px solid var(--line);border-radius:10px;background:#F7F8FC;color:var(--ink)}
+.tcfield input:focus,.tcfield select:focus{outline:none;border-color:var(--tc1);background:#fff}
+.tchint{font-size:12px;color:var(--mut);margin-top:5px;line-height:1.7}
+.tc2col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tcbtn{width:100%;border:none;border-radius:12px;padding:14px;font-family:inherit;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(140deg,var(--tc1),var(--tc2));cursor:pointer;transition:transform .1s}
+.tcbtn:active{transform:scale(.99)}
+.tctabs{display:flex;gap:4px;background:#EEF0F6;border-radius:12px;padding:4px;flex-wrap:wrap;margin-bottom:16px}
+.tctab{flex:1 1 30%;border:none;background:transparent;padding:9px 6px;border-radius:9px;font-family:inherit;font-weight:700;font-size:13.5px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.tctab.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.fetalcard{background:#fff;border:1.5px solid var(--tc1);border-radius:12px;padding:12px 14px;margin-top:12px}
+.fetalcard b{color:var(--tc1)}
+.ttable{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px;line-height:1.7}
+.ttable th,.ttable td{border:1px solid var(--line);padding:7px 9px;text-align:start;vertical-align:top}
+.ttable th{background:#F2F4FF;font-weight:700}
+.ttable tr.me td{background:#FFF3D6;font-weight:700}
+@media (max-width:720px){
+  .toolcard{padding:20px 13px 15px;border-radius:22px}
+  .tctitle h1{font-size:20.5px}
+  .tcpanel{padding:14px;border-radius:16px}
+  .tcform input,.tcform select{font-size:16px}
+  .tcicon{width:44px;height:44px;border-radius:13px}
+  .tcicon .ic{width:24px;height:24px}
+}
+
+/* ===== tools index: featured tool card + tile grid ===== */
+.toolfeat{display:flex;align-items:flex-start;gap:14px;border-radius:26px;padding:24px 22px;color:#fff;background:linear-gradient(140deg,var(--tc1),var(--tc2));box-shadow:0 12px 32px rgba(20,20,60,.18);text-decoration:none;margin-bottom:12px;transition:transform .18s ease-out, box-shadow .18s ease-out}
+.toolfeat:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(20,20,60,.22)}
+.tficon{flex:0 0 auto;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;color:#fff}
+.tficon .ic{width:30px;height:30px}
+.tftext{flex:1;min-width:0}
+.tftext .tfname{font-size:23px;font-weight:800;margin:2px 0 4px;color:#fff;line-height:1.4;display:block}
+.tftext p{color:rgba(255,255,255,.93);font-size:14px;line-height:1.85}
+.toolfeat .tchips{margin-top:12px}
+.toolfeat .tchip{background:rgba(255,255,255,.22);color:#fff}
+.tfarrow{flex:0 0 auto;align-self:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:#fff}
+.tfarrow svg{width:18px;height:18px}
+.gridtools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gridtools .tool{height:100%}
+.tool .tarrow{margin-inline-start:auto;flex:none;color:#C3C7DC;display:flex;align-items:center}
+.tool .tarrow svg{width:18px;height:18px}
+@media (max-width:720px){
+  .gridtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .toolfeat{padding:20px 15px;border-radius:22px}
+  .tficon{width:46px;height:46px;border-radius:13px}
+  .tficon .ic{width:25px;height:25px}
+  .tftext .tfname{font-size:20px}
+  .tfarrow{width:30px;height:30px}
+}
+
+/* ===== tools icons visibility fix 2026-12-09 (owner feedback: the tool
+   glyphs were washed out) - every tool icon is now a WHITE, BOLD glyph on a
+   SOLID saturated accent square. Index tiles: the glyph color becomes pure
+   white (it inherited the dark ink color before) and the chip becomes a
+   rounded square like the reference. Calculator + featured header chips:
+   the translucent white square is replaced by a solid darker shade of the
+   tool's own accent (color-mix, with the plain accent as fallback), a light
+   inner ring so the chip edge always reads on the gradient, and a larger
+   full-opacity white glyph. The glyph artwork itself was also replaced in
+   the pages' symbol defs: filled silhouettes for drop / flame / cake /
+   flower / growth-bars, and heavier 2.75 strokes for baby face and gauge. */
+.gridtools .tool .ti.sq{border-radius:14px;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.gridtools .tool .ti.sq .ic{width:26px;height:26px}
+.tcicon,.tficon{background:var(--tc1);background:color-mix(in srgb,var(--tc1) 70%,#000);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45),0 3px 10px rgba(20,20,60,.22);color:#fff}
+.tcicon .ic{width:30px;height:30px}
+.tficon .ic{width:32px;height:32px}
+@media (max-width:720px){
+  .tcicon .ic{width:27px;height:27px}
+  .tficon .ic{width:28px;height:28px}
+}

@@ -41,7 +41,7 @@
   <section class="blk">
     <div class="sec-head"><h2>بدائل ألفينترن 30 قرص مغلف</h2></div>
     <p class="simintro">إذا كنت تبحث عن دواء بديل بنفس المادة الفعالة، إليك قائمة بأفضل البدائل المتاحة في السوق المصري مرتبة من الأرخص.</p>
-    <div class="grid3">
+    <div class="grid3" id="simgrid">
       <div class="card mcard"><span class="th iconth"><span class="ic"><svg><use href="#i-pill"/></svg></span></span><span class="inf"><h3>كيموتربسين مركب</h3><span class="en">Chymotrypsin Compound</span><span class="meta">الحكمة فارما</span><span class="bt"><span class="pr">48.50 ج.م</span><a class="altbtn" href="product.html">بدائل 8</a></span></span></div>
       <div class="card mcard"><span class="th iconth"><span class="ic"><svg><use href="#i-pill"/></svg></span></span><span class="inf"><h3>تريبسين فورت</h3><span class="en">Trypsin Forte</span><span class="meta">النيل للأدوية</span><span class="bt"><span class="pr">55.00 ج.م</span><a class="altbtn" href="product.html">بدائل 5</a></span></span></div>
       <div class="card mcard"><span class="th iconth"><span class="ic"><svg><use href="#i-pill"/></svg></span></span><span class="inf"><h3>أمبيزيم</h3><span class="en">Ambezim</span><span class="meta">جلوبال نابي</span><span class="bt"><span class="pr">62.00 ج.م</span><a class="altbtn" href="product.html">بدائل 11</a></span></span></div>
@@ -111,5 +111,39 @@
 })();
 </script>
 
+
+<script src="catalog.js"></script>
+<script>
+// similars wiring (completion loop): real same-ingredient alternatives from the
+// item shards via catalog.js, cheapest first, replacing the template demo cards.
+(function(){
+  var Q = window.QCatalog;
+  if (!Q) return;
+  var sid = new URLSearchParams(location.search).get('id') || 'E469';
+  var grid = document.getElementById('simgrid');
+  Q.loadItem(sid).then(function(it){
+    if (!it) {
+      if (grid) grid.innerHTML = '<p class="simintro">هذا الصنف غير متوفر لدى هذه الصيدلية، فلا توجد بدائل معروضة له هنا.</p>';
+      return;
+    }
+    var nameAr = it[2];
+    document.title = 'بدائل ' + nameAr + ' | صيدلية دكتور محمد غربيه';
+    var h2 = document.querySelector('.sec-head h2');
+    if (h2) h2.textContent = 'بدائل ' + nameAr;
+    var crumbLinks = document.querySelectorAll('.crumb a');
+    if (crumbLinks.length > 1) { crumbLinks[1].textContent = nameAr; crumbLinks[1].href = 'product.html?id=' + sid; }
+    var simIds = it[19] || [];
+    if (!simIds.length) {
+      if (grid) grid.innerHTML = '<p class="simintro">لا توجد بدائل مسجلة بنفس المادة الفعالة لهذا الصنف لدى هذه الصيدلية.</p>';
+      return;
+    }
+    Q.loadDir(simIds).then(function(map){
+      var recs = simIds.map(function(id){ return map[id]; }).filter(Boolean);
+      recs.sort(function(a, b){ return (Number(a[4]) || 0) - (Number(b[4]) || 0); });
+      if (grid) grid.innerHTML = recs.length ? recs.map(Q.dirCard).join('') : '<p class="simintro">لا توجد بدائل مسجلة بنفس المادة الفعالة لهذا الصنف لدى هذه الصيدلية.</p>';
+    }).catch(function(e){ console.error('similars dir wiring failed', e); });
+  }).catch(function(e){ console.error('similars wiring failed', e); });
+})();
+</script>
 </body>
 </html>
