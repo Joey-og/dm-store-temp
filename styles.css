@@ -492,3 +492,46 @@ footer.site .dis{color:rgba(255,255,255,.82)}
 .redflags h2{color:var(--red)}
 footer.site .links.tools{font-size:12.5px;gap:12px}
 footer.site .links.tools a{color:rgba(255,255,255,.7)}
+
+/* mobile optimization pass 2026-12-09 (owner phone review, measured): phone widths only, desktop untouched.
+   - .mcard min-content (nowrap titles) blew the .grid3/.grid4 tracks out to 403-413px at 360px wide,
+     shifting the whole page and forcing horizontal scrolling on home + product pages: cap the tracks
+     with minmax(0,1fr) and let the cards shrink. Same min-content class capped for .grid2/.chrows/.altgrid.
+   - header .icobtn had no flex:none and squeezed to 25px wide at 360px; with full-size icons the header
+     row (logo + 3 icons + gaps = 366px) exceeds the 328px content box, so the header lockup is trimmed
+     slightly at phone width (tighter gaps, 15px name, 30px disc, 12px header padding) to fit 360px.
+   - shortcut cards: 4-across at phone width is cramped (79px each): collapse to 2x2.
+   - tap targets under ~40px on primary phone controls (qty +/-, section toggles, menu links,
+     hero chips, alternatives buttons, search clear) get phone-sized padding/heights.
+   - form inputs under 16px make iOS Safari auto-zoom on focus: 16px on phones.
+   - JS-rendered cards use inline <span class="en">, so the nowrap name never clipped and spilled off
+     the card (up to 271px wide in a 196px column), and the card bottom row (price + shortage pill +
+     alternatives button) overflowed its row: .en becomes block (ellipsis works) and the row wraps. */
+@media (max-width:1020px){
+  .grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .grid4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .mcard{min-width:0}
+}
+@media (max-width:720px){
+  .grid3{grid-template-columns:minmax(0,1fr)}
+  .grid4{grid-template-columns:minmax(0,1fr)}
+  .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .chrows{grid-template-columns:minmax(0,1fr)}
+  .altgrid{grid-template-columns:minmax(0,1fr)}
+  .hd{gap:6px; padding:0 12px}
+  .logo{gap:8px}
+  .logo .nm{font-size:15px}
+  .disc{width:30px; height:30px}
+  .icobtn{flex:none}
+  .shorts.c4{grid-template-columns:repeat(2,1fr)}
+  .qtyctl button{width:40px;height:40px;font-size:17px}
+  .altbtn{padding:10px 16px}
+  .chip{padding:9px 15px}
+  .sectoggle{width:40px;height:40px}
+  .searchbar .clear{padding:8px 10px}
+  .mnav a{padding:12px 0}
+  .searchbar input{font-size:16px}
+  .loginform input,.loginform select{font-size:16px}
+  .mcard .en{display:block}
+  .mcard .bt{flex-wrap:wrap; row-gap:8px}
+}
