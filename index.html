@@ -215,8 +215,13 @@
 (function(){
   var Q = window.QCatalog;
   Q.getJSON(Q.DATA + 'home.json').then(function(home){
-    document.getElementById('homeOffers').innerHTML =
+    var offersEl = document.getElementById('homeOffers');
+    offersEl.innerHTML =
       home.offers.map(function(r){ return Q.homeCard(r, true); }).join('');
+    if (!home.offers.length) {
+      var offersSec = offersEl.closest('section');
+      if (offersSec) offersSec.style.display = 'none';
+    }
     document.getElementById('homePopular').innerHTML =
       home.popular.map(function(r){ return Q.homeCard(r, false); }).join('');
     document.getElementById('homeRecent').innerHTML =

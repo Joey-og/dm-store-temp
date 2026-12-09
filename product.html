@@ -76,7 +76,7 @@
         <div class="ean" id="ean" role="img" aria-label="الباركود الدولي 6221025030733"></div>
       </div>
       <button type="button" class="notifybtn">نبّهني عند تغير السعر</button>
-        <a class="notifybtn" href="cart.html" style="display:block;text-align:center;text-decoration:none">اطلب الآن</a>
+        <a class="notifybtn" id="orderbtn" href="cart.html" style="display:block;text-align:center;text-decoration:none">اطلب الآن</a>
       <div class="sharebtns">
         <button type="button">مشاركة الصنف</button>
         <button type="button">حفظ الصنف</button>
@@ -280,6 +280,11 @@
         val.textContent = fmtDate(it[15]);
       }
     });
+    var ob = document.getElementById('orderbtn');
+    if (ob && !it[16]) {
+      ob.textContent = 'اطلب عند التوفر';
+      ob.href = Q.waitingHref(nameAr);
+    }
     var sp = document.querySelector('#stickyprice .sp-pr');
     if (sp) sp.innerHTML = Number(price).toFixed(2) + ' <small>ج.م</small>';
     var bcBox = document.querySelector('.barcode');

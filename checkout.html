@@ -68,6 +68,15 @@
         document.getElementById('addrinput').required = (v === 'delivery');
         document.getElementById('iteminput').required = (v === 'waiting');
       }
+      (function(){
+        var params = new URLSearchParams(location.search);
+        if (params.get('otype') === 'waiting') {
+          var radio = document.querySelector('input[name="otype"][value="waiting"]');
+          if (radio) { radio.checked = true; otypeChange(); }
+          var item = params.get('item');
+          if (item) document.getElementById('iteminput').value = item;
+        }
+      })();
       document.getElementById('orderform').addEventListener('submit', function(e){
         e.preventDefault();
         document.getElementById('orderform').hidden = true;

@@ -1,7 +1,10 @@
 /* Qaydly store catalog wiring (test slice, dm-store-temp only).
-   Renders real catalog items from data/ shards generated from the pharmacy's
-   e-Stock spine enriched through the canonical catalog. Stock pills show a
-   DEMO overlay state until the gateway feeds real availability. */
+   Display scope (owner rule, 2026-12-09): listings render ONLY the items
+   that entered this pharmacy's warehouse (e-Stock batch records), 1,367
+   items. Stock pills show the REAL availability state from the PH1
+   snapshot (summed batch balance > 0 = in stock, zero = out of stock);
+   no quantities are published. Search still covers the full spine and
+   marks never-stocked items as not carried by this pharmacy. */
 (function () {
   'use strict';
   var DATA = 'data/';
@@ -27,6 +30,12 @@
   function fmtCount(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function pill(stock) {
     return stock ? '<span class="newb">متوفر</span>' : '<span class="stout">غير متوفر</span>';
+  }
+  function pillNotCarried() {
+    return '<span class="stout">غير متوفر لدى هذه الصيدلية</span>';
+  }
+  function waitingHref(nameAr) {
+    return 'checkout.html?otype=waiting&item=' + encodeURIComponent(nameAr || '');
   }
   function imgSrc(img) { return img || PLACEHOLDER; }
 
@@ -118,10 +127,21 @@
     return s;
   }
 
+  // search rec: [sid, name_ar, name_en, price, img, stock, fame, search_text, carried]
+  function searchRow(rec) {
+    if (rec[8]) return rowHTML([rec[0], rec[1], rec[2], '', rec[3], rec[5]]);
+    return '<div class="card arow">' +
+      '<span class="inf"><h3>' + esc(rec[1]) + '</h3><span class="en">' + esc(rec[2]) + '</span></span>' +
+      pillNotCarried() +
+      '<span class="pr">' + fmtPrice(rec[3]) + '</span>' +
+      '<a class="altbtn" href="' + waitingHref(rec[1]) + '">اطلب عند التوفر</a></div>';
+  }
+
   window.QCatalog = {
     getJSON: getJSON, esc: esc, fmtPrice: fmtPrice, fmtCount: fmtCount,
-    pill: pill, imgSrc: imgSrc, meta: meta, loadItem: loadItem, loadDir: loadDir,
-    homeCard: homeCard, rowHTML: rowHTML, dirCard: dirCard, normalize: normalize,
-    PLACEHOLDER: PLACEHOLDER, DATA: DATA
+    pill: pill, pillNotCarried: pillNotCarried, waitingHref: waitingHref,
+    imgSrc: imgSrc, meta: meta, loadItem: loadItem, loadDir: loadDir,
+    homeCard: homeCard, rowHTML: rowHTML, dirCard: dirCard, searchRow: searchRow,
+    normalize: normalize, PLACEHOLDER: PLACEHOLDER, DATA: DATA
   };
 })();
