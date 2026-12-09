@@ -439,3 +439,14 @@ footer.site .dis{color:rgba(255,255,255,.82)}
 .morehide{display:none}
 .notifybtn.on{background:var(--green)}
 .sharebtns button.on{border-color:var(--green);color:var(--green)}
+
+/* site changes 2026-12-09: centered 3-card shortcuts + health calculators */
+.shorts.c3{grid-template-columns:repeat(3,minmax(0,230px));justify-content:center}
+.loginform select{font-family:inherit;font-size:14.5px;padding:11px 13px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.loginform select:focus{outline:none;border-color:var(--blue2)}
+.calcbox{margin-top:12px;padding:20px}
+.calcbox h3{font-size:16.5px}
+.calcbox .loginform{margin-top:12px}
+.calcres{margin-top:14px;background:#F2F4FF;border:1px solid #DFE5FF;border-radius:8px;padding:13px 15px;font-size:14.5px;line-height:2;color:var(--ink)}
+.calcnote{margin-top:10px;font-size:12.5px;color:var(--mut)}
+.card.tool.on{border-color:var(--blue2);box-shadow:0 0 0 2px rgba(46,61,158,.25)}
