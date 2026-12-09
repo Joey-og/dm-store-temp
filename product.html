@@ -244,8 +244,10 @@
       + '<text x="' + (W - 6) + '" y="82" font-family="monospace" font-size="14" fill="#1A1A22">&gt;</text></svg>';
     el.setAttribute('aria-label', 'الباركود الدولي ' + num);
   }
-  Q.loadItem(sid).then(function(it){
+  Promise.all([Q.loadItem(sid), Q.nawaqis()]).then(function(res){
+    var it = res[0], NAW = res[1];
     if (!it) return;
+    var nawEntry = NAW[sid] || null;
     // item fields: [sid, cid, name_ar, name_en, price, price_old, img, form, conc,
     //               size, unit, company, cat, composition, barcode, price_upd,
     //               stock, price_src, altcount, sims, rel, in_anti]
@@ -289,17 +291,32 @@
     if (sp) sp.innerHTML = Number(price).toFixed(2) + ' <small>ج.م</small>';
     var bcBox = document.querySelector('.barcode');
     if (it[14]) renderEAN(it[14]); else if (bcBox) bcBox.style.display = 'none';
+    if (nawEntry) {
+      var enEl = document.querySelector('.pcard .en');
+      if (enEl) enEl.insertAdjacentHTML('afterend',
+        '<div style="margin-top:8px">' + Q.nawBadge(sid) + '</div>');
+    }
     var ids = (it[19] || []).concat(it[20] || []);
     Q.loadDir(ids).then(function(map){
       var altGrid = document.querySelector('.altgrid');
       var altBox = document.querySelector('.altbox');
       if (altGrid && altBox) {
+        if (nawEntry && nawEntry.alts && nawEntry.alts.length) {
+          var nawHead = altBox.querySelector('h3');
+          if (nawHead) nawHead.textContent = 'بدائل هذا الصنف';
+          altGrid.innerHTML = nawEntry.alts.map(function(a){
+            var href = a.state >= 0 && a.sid ? 'product.html?id=' + a.sid : Q.waitingHref(a.name_ar);
+            return '<a class="altcell" href="' + href + '"><span>' + Q.esc(a.name_ar) + '</span>' +
+              '<span class="p">' + Q.fmtPrice(a.price) + '</span>' + Q.statePill(a.state) + '</a>';
+          }).join('');
+        } else {
         var sims = (it[19] || []).map(function(id){ return map[id]; }).filter(Boolean);
         if (sims.length) {
           altGrid.innerHTML = sims.map(function(r){
             return '<a class="altcell" href="product.html?id=' + r[0] + '"><span>' + Q.esc(r[1]) + '</span><span class="p">' + Q.fmtPrice(r[4]) + '</span></a>';
           }).join('');
         } else altBox.style.display = 'none';
+        }
       }
       var heads = document.querySelectorAll('.sec-head h2');
       heads.forEach(function(h2){

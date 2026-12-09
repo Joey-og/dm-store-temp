@@ -214,7 +214,8 @@
 <script>
 (function(){
   var Q = window.QCatalog;
-  Q.getJSON(Q.DATA + 'home.json').then(function(home){
+  Promise.all([Q.getJSON(Q.DATA + 'home.json'), Q.nawaqis()]).then(function(res){
+    var home = res[0];
     var offersEl = document.getElementById('homeOffers');
     offersEl.innerHTML =
       home.offers.map(function(r){ return Q.homeCard(r, true); }).join('');

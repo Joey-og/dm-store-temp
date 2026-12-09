@@ -31,6 +31,22 @@
   function pill(stock) {
     return stock ? '<span class="newb">متوفر</span>' : '<span class="stout">غير متوفر</span>';
   }
+  var nawP = null, NAW = {};
+  function nawaqis() {
+    if (!nawP) {
+      nawP = getJSON(DATA + 'nawaqis.json').then(function (m) { NAW = m || {}; return NAW; })
+        .catch(function () { NAW = {}; return NAW; });
+    }
+    return nawP;
+  }
+  function nawBadge(sid) {
+    return NAW[sid] ? '<span class="stout">نواقص السوق</span>' : '';
+  }
+  function statePill(state) {
+    if (state > 0) return '<span class="newb">متوفر</span>';
+    if (state === 0) return '<span class="stout">غير متوفر</span>';
+    return '<span class="stout">غير متوفر لدى هذه الصيدلية</span>';
+  }
   function pillNotCarried() {
     return '<span class="stout">غير متوفر لدى هذه الصيدلية</span>';
   }
@@ -93,7 +109,7 @@
     } else if (!withOld) {
       bt += '<a class="altbtn" href="product.html?id=' + rec[0] + '">بدائل ' + rec[8] + '</a>';
     }
-    bt += pill(rec[7]);
+    bt += pill(rec[7]) + nawBadge(rec[0]);
     inner = '<span class="th"><img src="' + esc(imgSrc(rec[6])) + '" alt="' + esc(rec[1]) + '" loading="lazy"></span>' +
       '<span class="inf"><h3>' + esc(rec[1]) + '</h3><span class="en">' + esc(rec[2]) + '</span>' +
       '<span class="meta">' + esc(rec[3]) + '</span><span class="bt">' + bt + '</span></span>';
@@ -104,7 +120,7 @@
   function rowHTML(rec) {
     return '<a class="card arow" href="product.html?id=' + rec[0] + '">' +
       '<span class="inf"><h3>' + esc(rec[1]) + '</h3><span class="en">' + esc(rec[2]) + '</span>' +
-      '<span class="meta">' + esc(rec[3]) + '</span></span>' + pill(rec[5]) +
+      '<span class="meta">' + esc(rec[3]) + '</span></span>' + pill(rec[5]) + nawBadge(rec[0]) +
       '<span class="pr">' + fmtPrice(rec[4]) + '</span></a>';
   }
   // dir rec: [sid, name_ar, name_en, company, price, img, stock, altcount]
@@ -113,7 +129,8 @@
       '<span class="th"><img src="' + esc(imgSrc(rec[5])) + '" alt="' + esc(rec[1]) + '" loading="lazy"></span>' +
       '<span class="inf"><h3>' + esc(rec[1]) + '</h3><span class="en">' + esc(rec[2]) + '</span>' +
       '<span class="meta">' + esc(rec[3]) + '</span><span class="bt"><span class="pr">' + fmtPrice(rec[4]) + '</span>' +
-      '<a class="altbtn" href="product.html?id=' + rec[0] + '">بدائل ' + rec[7] + '</a></span></span></div>';
+      '<a class="altbtn" href="product.html?id=' + rec[0] + '">بدائل ' + rec[7] + '</a>' +
+      nawBadge(rec[0]) + '</span></span></div>';
   }
 
   /* ---------- normalization: port of data-system common.normalize_text ---------- */
@@ -132,7 +149,7 @@
     if (rec[8]) return rowHTML([rec[0], rec[1], rec[2], '', rec[3], rec[5]]);
     return '<div class="card arow">' +
       '<span class="inf"><h3>' + esc(rec[1]) + '</h3><span class="en">' + esc(rec[2]) + '</span></span>' +
-      pillNotCarried() +
+      pillNotCarried() + nawBadge(rec[0]) +
       '<span class="pr">' + fmtPrice(rec[3]) + '</span>' +
       '<a class="altbtn" href="' + waitingHref(rec[1]) + '">اطلب عند التوفر</a></div>';
   }
@@ -140,6 +157,7 @@
   window.QCatalog = {
     getJSON: getJSON, esc: esc, fmtPrice: fmtPrice, fmtCount: fmtCount,
     pill: pill, pillNotCarried: pillNotCarried, waitingHref: waitingHref,
+    nawaqis: nawaqis, nawBadge: nawBadge, statePill: statePill,
     imgSrc: imgSrc, meta: meta, loadItem: loadItem, loadDir: loadDir,
     homeCard: homeCard, rowHTML: rowHTML, dirCard: dirCard, searchRow: searchRow,
     normalize: normalize, PLACEHOLDER: PLACEHOLDER, DATA: DATA

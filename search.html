@@ -114,6 +114,7 @@
   function rowOf(r){
     return Q.searchRow(r);
   }
+  Q.nawaqis();
   Q.meta().then(function(m){
     var files = m.search_shards, all = [], pending = files.length;
     files.forEach(function(f){
@@ -139,9 +140,11 @@
         return as - bs || (b[8] - a[8]) || b[6] - a[6];
       });
     }
+    return Q.nawaqis().then(function(){
     countEl.textContent = Q.fmtCount(results.length) + ' نتيجة';
     list.innerHTML = results.slice(0, 60).map(rowOf).join('') ||
       '<p class="upd">لا توجد نتائج مطابقة لبحثك في كتالوج الصيدلية.</p>';
+    });
   }
 })();
 </script>

@@ -119,7 +119,8 @@
     if (btn) btn.style.display = shown >= rows.length ? 'none' : '';
   }
   if (btn) btn.addEventListener('click', renderMore);
-  Q.getJSON(Q.DATA + 'cat-anti.json').then(function(data){
+  Promise.all([Q.getJSON(Q.DATA + 'cat-anti.json'), Q.nawaqis()]).then(function(res){
+    var data = res[0];
     rows = data;
     document.getElementById('catCount').textContent = Q.fmtCount(rows.length) + ' صنف';
     renderMore();
