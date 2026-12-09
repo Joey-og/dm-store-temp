@@ -647,3 +647,22 @@ footer.site .links.tools a{color:rgba(255,255,255,.7)}
   .tcicon .ic{width:27px;height:27px}
   .tficon .ic{width:28px;height:28px}
 }
+
+/* ===== blog article under each health tool 2026-12-09 (owner request:
+   a full blog-style article below every calculator, like the reference
+   sites) - additive only. The article card carries the tool accent in
+   --tc1 (set inline per page, the same var the calculator card uses),
+   so each article's headings and accents wear its own tool's color. */
+.blogart h2{color:var(--tc1,var(--blue));font-size:23px;line-height:1.5}
+.blogart h3{color:var(--tc1,var(--blue));font-size:18px;line-height:1.6;margin:22px 0 8px}
+.blogart ul{margin:0 0 10px;padding-inline-start:22px;color:var(--ink2);font-size:14.5px;line-height:2}
+.blogart li{margin-bottom:4px}
+.blogart .exbox{background:#F7F7FB;border:1px solid var(--line);border-inline-start:4px solid var(--tc1,var(--blue));border-radius:10px;padding:14px 16px;margin:12px 0}
+.blogart .exbox p:last-child{margin-bottom:0}
+.blogart .redflag{background:#FDECEC;border:1px solid #F0BCBC;border-radius:10px;padding:14px 16px;margin:14px 0}
+.blogart .redflag h3{color:var(--red);margin-top:0}
+.blogart .redflag p:last-child,.blogart .redflag ul:last-child{margin-bottom:0}
+.blogart .faqitem p{margin-bottom:4px}
+.blogart .sisters{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.blogart .sisters a{color:var(--tc1,var(--blue));font-weight:700}
+@media (max-width:720px){.blogart h2{font-size:20px}.blogart h3{font-size:16.5px}}
