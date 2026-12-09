@@ -369,8 +369,9 @@ if (typeof document !== 'undefined') {
         var ageT = g.ageText;
         var html = '<p>' + pill(overall[0], overall[1]) + '</p>' +
           '<p>عمر الطفل يوم القياس: <b>' + ageT.y + ' سنة و' + ageT.m + ' شهر و' + ageT.d + ' يوم</b>، والمقارنة معمولة مع ' + (g.sex === 'f' ? 'البنات' : 'الأولاد') + ' الأصحاء حسب معايير منظمة الصحة العالمية.</p>';
+        html += '<p class="calcnote">النسبة جنب كل قياس معناها طفلك أعلى من كام في المية من الأطفال اللي في سنه، ورقم «البعد عن المتوسط» صفر يعني القياس في المتوسط بالظبط، وكل ما يبعد عن الصفر يبقى القياس أبعد عن المتوسط.</p>';
         html += '<div class="sumgrid">' + metrics.map(function (it) {
-          return '<div class="sumcard"><span>' + it.name + '</span><b>المئين ' + pctTxt(it.m.pct) + '</b><span class="pill ' + it.cls + '">' + it.cat + '</span></div>';
+          return '<div class="sumcard"><span>' + it.name + '</span><b>النسبة ' + pctTxt(it.m.pct) + '%</b><span class="pill ' + it.cls + '">' + it.cat + '</span></div>';
         }).join('') + '</div>';
         html += metrics.map(function (it) {
           var v = it.val !== undefined ? it.val : it.m.value;
@@ -378,12 +379,12 @@ if (typeof document !== 'undefined') {
           return '<div class="metric"><div class="mhead"><b>' + it.name + '</b>' + pill(it.cat, it.cls) + '</div>' +
             '<p>' + it.sent + ' ' + vStr + ' أعلى من <b>' + pctTxt(it.m.pct) + '%</b> من ' + (g.sex === 'f' ? 'البنات' : 'الأولاد') + ' الأصحاء في نفس ' + (it.key === 'wfh' ? 'الطول' : 'العمر') + '.</p>' +
             '<div class="pctbar" dir="ltr"><i style="left:' + Math.max(0, Math.min(100, it.m.pct)) + '%"></i></div>' +
-            '<div class="pctscale" dir="ltr"><span>المئين 0</span><span>50</span><span>100</span></div>' +
+            '<div class="pctscale" dir="ltr"><span>0%</span><span>50%</span><span>100%</span></div>' +
             '<div class="statgrid">' +
             '<div class="statbox"><span>القياس</span><b>' + vStr + '</b></div>' +
             '<div class="statbox"><span>المتوسط في نفس ' + (it.key === 'wfh' ? 'الطول' : 'العمر') + '</span><b>' + r1(it.m.median) + (it.unit ? ' ' + it.unit : '') + '</b></div>' +
             '<div class="statbox"><span>المعدل الطبيعي</span><b>' + r1(it.m.lo) + ' - ' + r1(it.m.hi) + (it.unit ? ' ' + it.unit : '') + '</b></div>' +
-            '<div class="statbox"><span>الانحراف المعياري (Z)</span><b>' + zTxt(it.m.z) + '</b></div>' +
+            '<div class="statbox"><span>البعد عن المتوسط</span><b>' + zTxt(it.m.z) + '</b></div>' +
             '</div></div>';
         }).join('');
         if (g.notes.length) html += '<p class="calcnote">' + g.notes.join('<br>') + '</p>';
